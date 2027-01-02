@@ -97,6 +97,45 @@
           />
         </div>
       </form>
+
+      <div class="card">
+        <div class="card-title">
+          <h2>{{ t("settings.qrLoginTitle") }}</h2>
+        </div>
+
+        <div class="card-content">
+          <p>{{ t("settings.qrLoginHelp") }}</p>
+          <div v-if="qrPayload" class="qr-login">
+            <qrcode-vue :value="qrPayload" :size="220" level="M"></qrcode-vue>
+            <p>{{ t("settings.qrLoginExpiresIn", { time: qrCountdown }) }}</p>
+          </div>
+          <p v-else-if="qrExpired">{{ t("settings.qrLoginExpired") }}</p>
+        </div>
+
+        <div class="card-action">
+          <button
+            v-if="qrPayload"
+            class="button button--flat"
+            type="button"
+            :disabled="qrBusy"
+            @click="cancelQrLogin"
+          >
+            {{ t("buttons.cancel") }}
+          </button>
+          <button
+            class="button button--flat"
+            type="button"
+            :disabled="qrBusy"
+            @click="generateQrLogin"
+          >
+            {{
+              qrPayload || qrExpired
+                ? t("settings.qrLoginGenerateAnother")
+                : t("settings.qrLoginButton")
+            }}
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -107,9 +146,15 @@ import { useLayoutStore } from "@/stores/layout";
 import { users as api } from "@/api";
 import AceEditorTheme from "@/components/settings/AceEditorTheme.vue";
 import Languages from "@/components/settings/Languages.vue";
-import { computed, inject, onMounted, ref } from "vue";
+import { computed, inject, onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import QrcodeVue from "qrcode.vue";
 import { authMethod, noAuth } from "@/utils/constants";
+import {
+  buildQRLoginPayload,
+  cancelQRLoginCode,
+  createQRLoginCode,
+} from "@/api/qrlogin";
 
 const layoutStore = useLayoutStore();
 const authStore = useAuthStore();
@@ -128,6 +173,79 @@ const redirectAfterCopyMove = ref<boolean>(false);
 const dateFormat = ref<boolean>(false);
 const locale = ref<string>("");
 const aceEditorTheme = ref<string>("");
+
+// Login por QR Code: payload só com código descartável (nunca senha/JWT).
+const qrPayload = ref<string>("");
+const qrExpired = ref<boolean>(false);
+const qrBusy = ref<boolean>(false);
+const qrRemainingSeconds = ref<number>(0);
+let qrTimer: number | undefined;
+
+const qrCountdown = computed(() => {
+  const total = Math.max(0, qrRemainingSeconds.value);
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+});
+
+const stopQrTimer = () => {
+  if (qrTimer !== undefined) {
+    window.clearInterval(qrTimer);
+    qrTimer = undefined;
+  }
+};
+
+const generateQrLogin = async () => {
+  qrBusy.value = true;
+  try {
+    const created = await createQRLoginCode();
+    qrPayload.value = buildQRLoginPayload(
+      window.location.origin,
+      created.username,
+      created.code
+    );
+    qrExpired.value = false;
+    const expiresAtMs = Date.parse(created.expiresAt);
+    const tick = () => {
+      qrRemainingSeconds.value = Math.ceil((expiresAtMs - Date.now()) / 1000);
+      if (qrRemainingSeconds.value <= 0) {
+        stopQrTimer();
+        qrPayload.value = "";
+        qrExpired.value = true;
+      }
+    };
+    stopQrTimer();
+    tick();
+    qrTimer = window.setInterval(tick, 250);
+  } catch (e: any) {
+    $showError(e);
+  } finally {
+    qrBusy.value = false;
+  }
+};
+
+const cancelQrLogin = async () => {
+  qrBusy.value = true;
+  try {
+    await cancelQRLoginCode();
+    stopQrTimer();
+    qrPayload.value = "";
+    qrExpired.value = false;
+    $showSuccess(t("settings.qrLoginCancelled"));
+  } catch (e: any) {
+    $showError(e);
+  } finally {
+    qrBusy.value = false;
+  }
+};
+
+onUnmounted(() => {
+  stopQrTimer();
+  // Saiu da tela com código vivo: cancela pra não ficar QR válido à toa.
+  if (qrPayload.value) {
+    void cancelQRLoginCode().catch(() => undefined);
+  }
+});
 
 const passwordClass = computed(() => {
   const baseClass = "input input--block";
@@ -219,3 +337,16 @@ const updateSettings = async (event: Event) => {
   }
 };
 </script>
+
+<style scoped>
+.qr-login {
+  text-align: center;
+}
+
+.qr-login :deep(canvas),
+.qr-login :deep(svg) {
+  background: #fff;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+}
+</style>
