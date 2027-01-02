@@ -55,6 +55,13 @@ func NewHandler(
 	api.Handle("/logout", monkey(logoutHandler, "")).Methods("POST")
 	api.Handle("/renew", monkey(renewHandler(tokenExpirationTime), ""))
 
+	// Login por QR Code (MinhaNuvem): gerar/cancelar exige login, a troca
+	// do código pelo JWT é pública (código de uso único, 2min, hash no server).
+	qrLogin := newQRLoginStore()
+	api.Handle("/qr-login", monkey(qrLogin.createHandler(), "")).Methods("POST")
+	api.Handle("/qr-login", monkey(qrLogin.cancelHandler(), "")).Methods("DELETE")
+	api.Handle("/qr-login/exchange", monkey(qrLogin.exchangeHandler(tokenExpirationTime), "")).Methods("POST")
+
 	users := api.PathPrefix("/users").Subrouter()
 	users.Handle("", monkey(usersGetHandler, "")).Methods("GET")
 	users.Handle("", monkey(userPostHandler, "")).Methods("POST")

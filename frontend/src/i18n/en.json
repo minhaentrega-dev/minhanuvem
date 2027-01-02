@@ -294,7 +294,14 @@
     "username": "Username",
     "users": "Users",
     "currentPassword": "Your Current Password",
-    "trashRetentionDays": "Days in trash before permanent deletion (7 to 90)"
+    "trashRetentionDays": "Days in trash before permanent deletion (7 to 90)",
+    "qrLoginTitle": "Connect app",
+    "qrLoginHelp": "Open the MinhaNuvem app on your phone and scan this QR code to sign in without typing your password. The code works once and expires in 2 minutes.",
+    "qrLoginButton": "Connect app",
+    "qrLoginExpiresIn": "Expires in {time}",
+    "qrLoginExpired": "Code expired. Generate a new one to try again.",
+    "qrLoginGenerateAnother": "Generate another",
+    "qrLoginCancelled": "Code cancelled."
   },
   "sidebar": {
     "diskUsed": "{used} of {total} used",

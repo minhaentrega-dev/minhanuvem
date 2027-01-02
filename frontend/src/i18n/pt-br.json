@@ -292,7 +292,14 @@
     "sunsetTitle": "MinhaNuvem — fork mantido",
     "sunsetBody": "O MinhaNuvem é um fork mantido do File Browser (arquivado em 2026-09-01), com correções de CVE semanais.",
     "sunsetLink": "github.com/minhaentrega-dev/minhanuvem",
-    "trashRetentionDays": "Dias na lixeira antes da exclusão permanente (7 a 90)"
+    "trashRetentionDays": "Dias na lixeira antes da exclusão permanente (7 a 90)",
+    "qrLoginTitle": "Conectar app",
+    "qrLoginHelp": "Abra o app MinhaNuvem no celular e aponte a câmera pra este QR Code pra entrar sem digitar a senha. O código vale uma vez só e expira em 2 minutos.",
+    "qrLoginButton": "Conectar app",
+    "qrLoginExpiresIn": "Expira em {time}",
+    "qrLoginExpired": "Código expirado. Gere outro pra tentar de novo.",
+    "qrLoginGenerateAnother": "Gerar outro",
+    "qrLoginCancelled": "Código cancelado."
   },
   "sidebar": {
     "help": "Ajuda",
